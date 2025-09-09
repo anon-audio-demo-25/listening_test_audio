@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Listening Test — Timbre Transfer</title>
+  <meta name="robots" content="noindex,nofollow" />
+  <style>
+    :root{
+      --bg:#ffffff; --fg:#0f172a; --muted:#64748b; --line:#e2e8f0; --card:#f8fafc;
+      --accent:#2563eb; --accent2:#0ea5e9;
+    }
+    @media (prefers-color-scheme: dark){
+      :root{ --bg:#0b0f14; --fg:#e5e7eb; --muted:#9aa4b2; --line:#1f2937; --card:#0f1620; }
+    }
+    html,body{height:100%}
+    body{margin:0; font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji","Segoe UI Emoji"; background:var(--bg); color:var(--fg);}
+    header{position:sticky; top:0; z-index:10; backdrop-filter:saturate(180%) blur(8px); background:color-mix(in oklab, var(--bg) 84%, transparent); border-bottom:1px solid var(--line);}
+    header .wrap{display:flex; align-items:center; gap:1rem; padding:0.75rem 1rem; max-width:1200px; margin:0 auto}
+    h1{font-size:1.15rem; margin:0; letter-spacing:.2px}
+    nav{margin-left:auto; display:flex; gap:.75rem; flex-wrap:wrap}
+    nav a{color:var(--muted); text-decoration:none; padding:.35rem .6rem; border:1px solid var(--line); border-radius:999px}
+    nav a:hover{color:var(--fg); border-color:var(--accent)}
+
+    main{max-width:1200px; margin:1rem auto 3rem; padding:0 1rem;}
+    section{margin:1.75rem 0}
+    section h2{font-size:1.15rem; font-weight:700; margin:.5rem 0 0.75rem}
+    .card{background:var(--card); border:1px solid var(--line); border-radius:16px; padding:1rem}
+
+    table{width:100%; border-collapse:separate; border-spacing:0; font-size:.95rem}
+    thead th{position:sticky; top:52px; background:var(--card); z-index:5;}
+    th, td{border-bottom:1px solid var(--line); padding:.6rem .55rem; text-align:left; vertical-align:middle}
+    tbody tr:hover{background:color-mix(in oklab, var(--card) 70%, transparent)}
+    th:first-child, td:first-child{border-left:1px solid var(--line); border-top-left-radius:10px}
+    th:last-child, td:last-child{border-right:1px solid var(--line); border-top-right-radius:10px}
+    tbody tr:last-child td:first-child{border-bottom-left-radius:10px}
+    tbody tr:last-child td:last-child{border-bottom-right-radius:10px}
+
+    .take{font-variant-numeric: tabular-nums; color:var(--muted)}
+    .filekey{font-size:.8rem; color:var(--muted)}
+    .note{font-size:.85rem; color:var(--muted); margin:.5rem 0 0}
+
+    .grid-legend{display:flex; gap:.75rem; align-items:center; flex-wrap:wrap; margin:.25rem 0 .8rem}
+    .chip{border:1px solid var(--line); border-radius:999px; padding:.25rem .5rem; font-size:.8rem; color:var(--muted)}
+
+    audio{width: 220px; max-width: 100%}
+    @media (max-width: 900px){ audio{width: 180px} }
+    @media (max-width: 700px){ audio{width: 150px} }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <h1>Listening Test — Timbre Transfer</h1>
+      <nav id="nav"></nav>
+    </div>
+  </header>
+
+  <main id="app"></main>
+
+  <script>
+  // ---- Configuration -------------------------------------------------------
+  const cfg = {
+    baseDir: 'audio',
+    pairs: [
+      'Clarient2Strings',   // spelled as in your folder name
+      'Piano2Vibraphone',
+      'Strings2Clarinet',
+      'Vibraphone2Piano'
+    ],
+    takes: ['1','2','3'],
+    files: [
+      { key:'ctx',    label:'Context (ctx)' },
+      { key:'ref',    label:'Reference (ref)' },
+      { key:'bddm19', label:'Baseline DDIM‑19 (bddm19)' },
+      { key:'wg6',    label:'Baseline WG‑6 (wg6)' },
+      { key:'gen',    label:'Generated (gen)', ext:'mp3' }
+    ]
+  };
+
+  // Build top nav
+  const nav = document.getElementById('nav');
+  cfg.pairs.forEach(p => {
+    const a = document.createElement('a');
+    a.href = `#${p}`;
+    a.textContent = p;
+    nav.appendChild(a);
+  });
+
+  // Build sections
+  const app = document.getElementById('app');
+  cfg.pairs.forEach(pair => {
+    const sec = document.createElement('section');
+    sec.id = pair;
+
+    const h2 = document.createElement('h2');
+    h2.textContent = pair;
+    sec.appendChild(h2);
+
+    const legend = document.createElement('div');
+    legend.className = 'grid-legend';
+    cfg.files.forEach(f => {
+      const chip = document.createElement('span');
+      chip.className = 'chip';
+      chip.textContent = f.label;
+      legend.appendChild(chip);
+    });
+    sec.appendChild(legend);
+
+    const card = document.createElement('div');
+    card.className = 'card';
+
+    const table = document.createElement('table');
+    const thead = document.createElement('thead');
+    const thr = document.createElement('tr');
+
+    const th0 = document.createElement('th'); th0.textContent = 'Take'; thr.appendChild(th0);
+    cfg.files.forEach(f => { const th=document.createElement('th'); th.textContent=f.label; thr.appendChild(th); });
+
+    thead.appendChild(thr); table.appendChild(thead);
+
+    const tbody = document.createElement('tbody');
+    cfg.takes.forEach(take => {
+      const tr = document.createElement('tr');
+      const td0 = document.createElement('td'); td0.className='take'; td0.textContent = take; tr.appendChild(td0);
+
+      cfg.files.forEach(f => {
+        const td = document.createElement('td');
+        const audio = document.createElement('audio');
+        audio.controls = true; audio.preload = 'none';
+        const ext = f.ext || 'wav';
+        audio.src = `${cfg.baseDir}/${pair}/${take}/${f.key}.${ext}`;
+        audio.setAttribute('aria-label', `${pair} take ${take} — ${f.label}`);
+
+        // If file missing, show a small note instead of a broken player.
+        audio.addEventListener('error', () => {
+          td.innerHTML = `<span class="filekey">missing: ${f.key}.${ext}</span>`;
+        }, { once:true });
+
+        td.appendChild(audio); tr.appendChild(td);
+      });
+
+      tbody.appendChild(tr);
+    });
+
+    table.appendChild(tbody); card.appendChild(table); sec.appendChild(card);
+
+    const note = document.createElement('p');
+    note.className = 'note';
+    note.textContent = 'Tip: starting a player will pause any other one on the page.';
+    sec.appendChild(note);
+
+    app.appendChild(sec);
+  });
+
+  // Pause others when one plays
+  document.addEventListener('play', function(e){
+    const audios = document.querySelectorAll('audio');
+    audios.forEach(a => { if(a !== e.target) a.pause(); });
+  }, true);
+  </script>
+</body>
+</html>
